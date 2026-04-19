@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SBOM Generator & Vulnerability Analyzer</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <rect width="32" height="32" rx="8" fill="url(#logoGrad)"/>
+                    <path d="M8 12h16M8 16h12M8 20h14M22 12v4l4-2-4-2z" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <defs><linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#1a73e8"/><stop offset="1" stop-color="#00bfa5"/></linearGradient></defs>
+                </svg>
+                <div class="logo-text">
+                    <span class="logo-title">SBOM Analyzer</span>
+                    <span class="logo-subtitle">v1.0.0</span>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-view="upload">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>Upload & Scan</span>
+            </a>
+            <a href="#" class="nav-item" data-view="dashboard">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span>Dashboard</span>
+                <span class="nav-badge" id="dashBadge" style="display:none">0</span>
+            </a>
+            <a href="#" class="nav-item" data-view="components">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <span>Components</span>
+                <span class="nav-badge" id="compBadge" style="display:none">0</span>
+            </a>
+            <a href="#" class="nav-item" data-view="vulnerabilities">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span>Vulnerabilities</span>
+                <span class="nav-badge nav-badge--danger" id="vulnBadge" style="display:none">0</span>
+            </a>
+            <a href="#" class="nav-item" data-view="export">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                <span>Export</span>
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+                <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                <span class="theme-label">Toggle Theme</span>
+            </button>
+            <div class="sidebar-info">
+                <span>100% Client-Side</span>
+                <span>No Data Sent to Servers</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <button class="menu-toggle" id="menuToggle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="mobile-title">SBOM Analyzer</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Upload View -->
+        <section class="view active" id="view-upload">
+            <div class="view-header">
+                <div>
+                    <h1 class="view-title">Upload & Scan</h1>
+                    <p class="view-subtitle">Upload dependency files to generate SBOM and scan for vulnerabilities</p>
+                </div>
+            </div>
+
+            <div class="upload-container">
+                <div class="upload-zone" id="uploadZone">
+                    <div class="upload-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </div>
+                    <h3 class="upload-title">Drop dependency files here</h3>
+                    <p class="upload-desc">or click to browse files</p>
+                    <input type="file" id="fileInput" multiple accept=".json,.txt,.toml,.lock,.mod,.sum,.xml,.gradle,.yaml,.yml,.gemfile,.cfg" style="display:none">
+                </div>
+
+                <div class="supported-formats">
+                    <h4>Supported Formats</h4>
+                    <div class="format-grid">
+                        <div class="format-item">
+                            <span class="format-icon npm">npm</span>
+                            <div>
+                                <strong>package.json</strong>
+                                <span>package-lock.json</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon pypi">PyPI</span>
+                            <div>
+                                <strong>requirements.txt</strong>
+                                <span>Pipfile.lock, setup.cfg</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon go">Go</span>
+                            <div>
+                                <strong>go.mod</strong>
+                                <span>go.sum</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon maven">Maven</span>
+                            <div>
+                                <strong>pom.xml</strong>
+                                <span>build.gradle</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon rust">Rust</span>
+                            <div>
+                                <strong>Cargo.toml</strong>
+                                <span>Cargo.lock</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon ruby">Ruby</span>
+                            <div>
+                                <strong>Gemfile.lock</strong>
+                                <span>Gemfile</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon php">PHP</span>
+                            <div>
+                                <strong>composer.json</strong>
+                                <span>composer.lock</span>
+                            </div>
+                        </div>
+                        <div class="format-item">
+                            <span class="format-icon nuget">.NET</span>
+                            <div>
+                                <strong>*.csproj</strong>
+                                <span>packages.config</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File Queue -->
+            <div class="file-queue" id="fileQueue" style="display:none">
+                <div class="section-header">
+                    <h3>Uploaded Files</h3>
+                    <button class="btn btn--ghost btn--sm" id="clearFiles">Clear All</button>
+                </div>
+                <div class="file-list" id="fileList"></div>
+                <div class="scan-actions">
+                    <button class="btn btn--primary btn--lg" id="scanBtn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        Generate SBOM & Scan Vulnerabilities
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scan Progress -->
+            <div class="scan-progress" id="scanProgress" style="display:none">
+                <div class="progress-card">
+                    <div class="progress-header">
+                        <h3>Scanning in Progress</h3>
+                        <span class="progress-percent" id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                    <p class="progress-status" id="progressStatus">Initializing...</p>
+                    <div class="progress-details" id="progressDetails"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dashboard View -->
+        <section class="view" id="view-dashboard">
+            <div class="view-header">
+                <div>
+                    <h1 class="view-title">Dashboard</h1>
+                    <p class="view-subtitle">SBOM summary and vulnerability overview</p>
+                </div>
+                <div class="view-actions">
+                    <span class="scan-timestamp" id="scanTimestamp"></span>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="dashboardEmpty">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <h3>No Data Yet</h3>
+                <p>Upload and scan dependency files to see your dashboard</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsGrid" style="display:none">
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--blue">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statComponents">0</span>
+                        <span class="stat-label">Total Components</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--red">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statVulnerabilities">0</span>
+                        <span class="stat-label">Vulnerabilities Found</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--orange">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statCritical">0</span>
+                        <span class="stat-label">Critical / High</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon stat-icon--green">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    </div>
+                    <div class="stat-content">
+                        <span class="stat-value" id="statClean">0</span>
+                        <span class="stat-label">Clean Components</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Download Results Bar -->
+            <div class="download-bar" id="downloadBar" style="display:none">
+                <div class="download-bar-info">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Download scan results</span>
+                </div>
+                <div class="download-bar-actions">
+                    <button class="btn btn--download btn--download-csv" onclick="SBOMApp.downloadCSV()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        CSV
+                    </button>
+                    <button class="btn btn--download btn--download-html" onclick="SBOMApp.downloadHTML()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        HTML
+                    </button>
+                    <button class="btn btn--download btn--download-pdf" onclick="SBOMApp.downloadPDF()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="charts-grid" id="chartsGrid" style="display:none">
+                <div class="chart-card">
+                    <h3 class="chart-title">Vulnerability Severity Distribution</h3>
+                    <div class="chart-container">
+                        <canvas id="severityChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">Components by Ecosystem</h3>
+                    <div class="chart-container">
+                        <canvas id="ecosystemChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Risk Score -->
+            <div class="risk-card" id="riskCard" style="display:none">
+                <div class="risk-header">
+                    <h3>Overall Risk Assessment</h3>
+                </div>
+                <div class="risk-body">
+                    <div class="risk-gauge">
+                        <div class="risk-score" id="riskScore">0</div>
+                        <div class="risk-label" id="riskLabel">No Data</div>
+                    </div>
+                    <div class="risk-breakdown" id="riskBreakdown"></div>
+                </div>
+            </div>
+
+            <!-- Top Vulnerabilities -->
+            <div class="top-vulns-card" id="topVulnsCard" style="display:none">
+                <h3 class="chart-title">Top Vulnerabilities Requiring Attention</h3>
+                <div class="top-vulns-list" id="topVulnsList"></div>
+            </div>
+        </section>
+
+        <!-- Components View -->
+        <section class="view" id="view-components">
+            <div class="view-header">
+                <div>
+                    <h1 class="view-title">Components</h1>
+                    <p class="view-subtitle">All dependencies detected in your project</p>
+                </div>
+                <div class="view-actions">
+                    <div class="search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="componentSearch" placeholder="Search components...">
+                    </div>
+                    <select class="filter-select" id="ecosystemFilter">
+                        <option value="">All Ecosystems</option>
+                    </select>
+                    <select class="filter-select" id="scopeFilter">
+                        <option value="">All Scopes</option>
+                        <option value="runtime">Runtime</option>
+                        <option value="development">Development</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="empty-state" id="componentsEmpty">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                <h3>No Components</h3>
+                <p>Upload dependency files to see components</p>
+            </div>
+
+            <div class="table-container" id="componentsTable" style="display:none">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" data-sort="name">Component <span class="sort-icon"></span></th>
+                            <th class="sortable" data-sort="version">Version <span class="sort-icon"></span></th>
+                            <th class="sortable" data-sort="ecosystem">Ecosystem <span class="sort-icon"></span></th>
+                            <th class="sortable" data-sort="scope">Scope <span class="sort-icon"></span></th>
+                            <th class="sortable" data-sort="license">License <span class="sort-icon"></span></th>
+                            <th class="sortable" data-sort="vulns">Vulnerabilities <span class="sort-icon"></span></th>
+                        </tr>
+                    </thead>
+                    <tbody id="componentsBody"></tbody>
+                </table>
+                <div class="table-footer">
+                    <span class="table-info" id="tableInfo">Showing 0 of 0 components</span>
+                    <div class="pagination" id="pagination"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Vulnerabilities View -->
+        <section class="view" id="view-vulnerabilities">
+            <div class="view-header">
+                <div>
+                    <h1 class="view-title">Vulnerabilities</h1>
+                    <p class="view-subtitle">Security advisories affecting your dependencies</p>
+                </div>
+                <div class="view-actions">
+                    <div class="search-box">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        <input type="text" id="vulnSearch" placeholder="Search CVE, package...">
+                    </div>
+                    <select class="filter-select" id="severityFilter">
+                        <option value="">All Severities</option>
+                        <option value="CRITICAL">Critical</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="empty-state" id="vulnsEmpty">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <h3>No Vulnerabilities</h3>
+                <p>Upload and scan dependency files to check for vulnerabilities</p>
+            </div>
+
+            <div class="vuln-list" id="vulnList" style="display:none"></div>
+        </section>
+
+        <!-- Export View -->
+        <section class="view" id="view-export">
+            <div class="view-header">
+                <div>
+                    <h1 class="view-title">Export</h1>
+                    <p class="view-subtitle">Download SBOM documents and reports</p>
+                </div>
+            </div>
+
+            <div class="empty-state" id="exportEmpty">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.4"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <h3>Nothing to Export</h3>
+                <p>Generate an SBOM first to export documents</p>
+            </div>
+
+            <div class="export-grid" id="exportGrid" style="display:none">
+                <div class="export-card">
+                    <div class="export-card-header">
+                        <div class="export-icon export-icon--spdx">SPDX</div>
+                        <div>
+                            <h3>SPDX 2.3</h3>
+                            <p>ISO/IEC 5962:2021 standard format</p>
+                        </div>
+                    </div>
+                    <p class="export-desc">Industry-standard SBOM format maintained by the Linux Foundation. Required for US federal government compliance (Executive Order 14028).</p>
+                    <div class="export-actions">
+                        <button class="btn btn--primary" onclick="SBOMApp.exportSPDX()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download JSON
+                        </button>
+                    </div>
+                </div>
+
+                <div class="export-card">
+                    <div class="export-card-header">
+                        <div class="export-icon export-icon--cdx">CDX</div>
+                        <div>
+                            <h3>CycloneDX 1.5</h3>
+                            <p>OWASP standard for SBOM</p>
+                        </div>
+                    </div>
+                    <p class="export-desc">OWASP-maintained standard designed for security contexts. Widely supported by vulnerability management and compliance tools.</p>
+                    <div class="export-actions">
+                        <button class="btn btn--primary" onclick="SBOMApp.exportCycloneDX()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download JSON
+                        </button>
+                    </div>
+                </div>
+
+                <div class="export-card">
+                    <div class="export-card-header">
+                        <div class="export-icon export-icon--csv">CSV</div>
+                        <div>
+                            <h3>Component List</h3>
+                            <p>Spreadsheet-compatible format</p>
+                        </div>
+                    </div>
+                    <p class="export-desc">All components and their metadata in CSV format. Compatible with Excel, Google Sheets, and other spreadsheet tools for custom analysis.</p>
+                    <div class="export-actions">
+                        <button class="btn btn--outline" onclick="SBOMApp.exportCSV()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="export-card">
+                    <div class="export-card-header">
+                        <div class="export-icon export-icon--report">RPT</div>
+                        <div>
+                            <h3>Vulnerability Report</h3>
+                            <p>Detailed vulnerability findings</p>
+                        </div>
+                    </div>
+                    <p class="export-desc">Comprehensive vulnerability report with severity breakdown, affected components, remediation guidance, and fix versions where available.</p>
+                    <div class="export-actions">
+                        <button class="btn btn--outline" onclick="SBOMApp.exportVulnReport()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download JSON
+                        </button>
+                    </div>
+                </div>
+
+                <div class="export-card export-card--full">
+                    <div class="export-card-header">
+                        <div class="export-icon export-icon--html">HTML</div>
+                        <div>
+                            <h3>Executive Summary Report</h3>
+                            <p>Printable HTML report for stakeholders</p>
+                        </div>
+                    </div>
+                    <p class="export-desc">Self-contained HTML report with charts, risk assessment, and all findings. Perfect for sharing with management, auditors, or compliance teams. Print-ready formatting.</p>
+                    <div class="export-actions">
+                        <button class="btn btn--primary" onclick="SBOMApp.exportHTMLReport()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            Download HTML Report
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Component Detail Modal -->
+    <div class="modal-overlay" id="componentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modalCompName">Component Details</h2>
+                <button class="modal-close" onclick="SBOMApp.closeModal('componentModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="modalCompBody"></div>
+        </div>
+    </div>
+
+    <!-- Vulnerability Detail Modal -->
+    <div class="modal-overlay" id="vulnModal">
+        <div class="modal modal--lg">
+            <div class="modal-header">
+                <h2 id="modalVulnName">Vulnerability Details</h2>
+                <button class="modal-close" onclick="SBOMApp.closeModal('vulnModal')">&times;</button>
+            </div>
+            <div class="modal-body" id="modalVulnBody"></div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+    <script src="js/parsers.js"></script>
+    <script src="js/sbom.js"></script>
+    <script src="js/scanner.js"></script>
+    <script src="js/export.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
